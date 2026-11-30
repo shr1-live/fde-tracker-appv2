@@ -54,3 +54,18 @@ This is the **frontend** of the Programs V3 product (invite-only learning progra
 - API contract: in the backend repository, `docs/PROGRAMS-V3.md`
 
 The product-level docs (product, architecture, AI development, decisions, disclosure) are kept identical in both repositories; the backend repository is the source of truth for them.
+
+## Working as a worker (OpenCode or any second agent, running next to Claude)
+
+Claude and a worker agent can run at the same time in this folder. To keep them from breaking each other:
+
+1. **Own your files.** Each task names the files it may touch. Edit only those. If you need another file, stop and say so in your final message.
+2. **Never commit, push, switch branch, stash or reset.** The lead agent commits once, after review. Leave changes in the working tree.
+3. **No sub-agents.** Do the task yourself (sub-agent models are not configured for this repository).
+4. **Read, then change.** Read the file and its neighbours before editing; follow the existing style (CRLF line endings stay, tokens in `src/styles.css`, no inline styles, https-only links, no `dangerouslySetInnerHTML`).
+5. **Prove it.** Run `npx tsc --noEmit` and `npm run build` (and `npm test` once it exists) before you say you are done. Report the exact command output and counts, never "should pass".
+6. **Report, do not fix, what is outside the task.** A bug found while testing goes in the final message with `file:line`; do not change unrelated code.
+7. **Stay inside this folder.** The backend (`fde-tracker-apiv2`) and other repositories are read-only for workers; never edit them.
+8. **Secrets.** Never read `.env*`, keys or `atlas-credentials.env`.
+
+Final message format: what changed (files), commands run with results, anything not done, any bug found.

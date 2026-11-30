@@ -1238,3 +1238,17 @@ details.week:not([open]) { margin-bottom: var(--s-3); }
 .pg-new .pg-form { max-width: 720px; }
 .demo-state { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 600; color: var(--success); }
 .demo-panel input[type="file"] { padding: 8px; font-size: var(--fs-sm); }
+
+/* ---- Daily status: the daily form (fill in, responses, edit form) and its tabs */
+.daily-tabs, .df-modes { margin-bottom: var(--s-4); }
+.df-modes { margin-left: var(--s-3); }
+.df-card { display: flex; flex-direction: column; gap: var(--s-4); padding: var(--s-5); }
+.df-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); flex-wrap: wrap; }
+.df-nav { margin: 0; }
+.df-form { display: flex; flex-direction: column; gap: var(--s-4); max-width: 760px; }
+.df-form .row { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; }
+.df-table td { vertical-align: top; min-width: 200px; white-space: pre-wrap; }
+.df-person { display: flex; align-items: center; gap: var(--s-2); white-space: nowrap; font-weight: 600; }
+.df-note { margin: 0; }
+.df-preview .fields { max-width: 760px; }
+@media (max-width: 767px) { .df-modes { margin-left: 0; } .df-card { padding: var(--s-4); } }

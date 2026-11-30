@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { parse, addDays, mondayOf, weekend, fmt } from "../lib/dates";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { errText, useProgram } from "../lib/useProgram";
 import { canManage, isoDay, programs, status, timesheet, type Member, type TimeTask } from "../lib/v3";
-import { useUnsaved } from "../lib/unsaved";
+import { hasUnsaved, useUnsaved } from "../lib/unsaved";
 import { ProgramHeader } from "../components/ProgramHeader";
 import { Chip } from "../components/Chip";
 import { Icon } from "../components/Icon";
@@ -10,14 +11,10 @@ import { EmptyState, ErrorState, PageSkeleton } from "../components/States";
 import { useConfirm } from "../components/Confirm";
 import { useToast } from "../components/Toast";
 import { useMe } from "../lib/useRole";
+import { DailyFormPage } from "../components/DailyForm";
 
 // ---- dates (local time, yyyy-mm-dd)
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
-const parse = (iso: string) => new Date(iso + "T00:00:00");
-const addDays = (iso: string, n: number) => { const d = parse(iso); d.setDate(d.getDate() + n); return isoDay(d); };
-const mondayOf = (iso: string) => addDays(iso, -((parse(iso).getDay() + 6) % 7));
-const weekend = (iso: string) => { const g = parse(iso).getDay(); return g === 0 || g === 6; };
-const fmt = (iso: string, o: Intl.DateTimeFormatOptions) => parse(iso).toLocaleDateString(undefined, o);
 const range = (mon: string) => `${fmt(mon, { day: "numeric", month: "short" })} - ${fmt(addDays(mon, 6), { day: "numeric", month: "short", year: "numeric" })}`;
 
 // ---- hours: typed as 2, 2.5, 2:30 or 230; shown as h:mm
@@ -44,11 +41,11 @@ const fromApi = (tasks: TimeTask[]): Row[] => tasks.map((t) => ({
 const snapshot = (rows: Row[]) => JSON.stringify(rows.map((r) => [r.title.trim(), Object.entries(r.cells).filter(([, c]) => c.hours.trim() || c.note.trim()).map(([d, c]) => [d, toMinutes(c.hours), c.note.trim()]).sort()]));
 
 /**
- * Daily status as a daily log (a weekly sheet). Your own tasks are the rows (add them as you go), the days of the week are the columns,
+ * The hours log: Daily status as a weekly sheet. Your own tasks are the rows (add them as you go), the days of the week are the columns,
  * and every cell takes hours and a short note. Week view to see and fill the whole week; Day view for one day.
  * A reminder link (?date=YYYY-MM-DD) opens the Day view on the missed day.
  */
-export default function DailyStatus() {
+function HoursLog({ tabs }: { tabs: ReactNode }) {
   const { pid = "" } = useParams();
   const [sp, setSp] = useSearchParams();
   const { program, error, reload } = useProgram(pid);
@@ -186,7 +183,7 @@ export default function DailyStatus() {
       } />
   );
   if (!fills && people.length === 0) {
-    return <div className="content">{header}<EmptyState icon="users" title="Nobody to show yet">Invite people on Manage; their daily logs show up here.</EmptyState></div>;
+    return <div className="content">{header}{tabs}<EmptyState icon="users" title="Nobody to show yet">Invite people on Manage; their daily logs show up here.</EmptyState></div>;
   }
 
   const dayHead = (d: string) => (
@@ -222,6 +219,7 @@ export default function DailyStatus() {
   return (
     <div className="content wide-page">
       {header}
+      {tabs}
       <section className="card ts-card" aria-label="Daily log">
         <div className="ts-toolbar">
           <div className="ts-nav">
@@ -345,4 +343,28 @@ export default function DailyStatus() {
       </section>
     </div>
   );
+}
+
+/**
+ * Daily status has two tabs: the daily form (the answers your coordinator asks for each day, built like a Google Form) and the
+ * hours log (tasks and hours for the week). A reminder link (?date=) opens the form on the missed day; a "week submitted"
+ * notice (?person=) or ?tab=hours opens the hours log.
+ */
+export default function DailyStatus() {
+  const [sp, setSp] = useSearchParams();
+  const tab: "form" | "hours" = sp.get("tab") === "hours" || sp.get("person") ? "hours" : "form";
+  const confirm = useConfirm();
+  const pick = async (t: "form" | "hours") => {
+    if (t === tab) return;
+    if (hasUnsaved() && !(await confirm({ title: "Leave without saving?", body: "You have changes that are not saved yet.", confirm: "Leave", cancel: "Stay", danger: true }))) return;
+    go(t);
+  };
+  const go = (t: "form" | "hours") => setSp((cur) => { const n = new URLSearchParams(cur); n.delete("person"); n.delete("mode"); if (t === "hours") n.set("tab", "hours"); else n.delete("tab"); return n; }, { replace: true });
+  const tabs = (
+    <div className="seg daily-tabs" role="group" aria-label="Daily status sections">
+      <button type="button" aria-pressed={tab === "form"} onClick={() => void pick("form")}><Icon name="list" size={16} />Daily form</button>
+      <button type="button" aria-pressed={tab === "hours"} onClick={() => void pick("hours")}><Icon name="daily" size={16} />Hours log</button>
+    </div>
+  );
+  return tab === "hours" ? <HoursLog tabs={tabs} /> : <DailyFormPage tabs={tabs} />;
 }

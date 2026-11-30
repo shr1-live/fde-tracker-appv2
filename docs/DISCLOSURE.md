@@ -21,6 +21,8 @@ Reused later, and disclosed here: the Week 1 study notes (one note and set of re
 
 The DevOps program plan comes from the owner's own personal DevOps study plan (a shared document: four weeks of KodeKloud courses, topics and milestone labs), split into 30 study days for this product. The notes and links for its topics were written new for this product by AI agents; every topic line was matched to the plan and all 205 links were opened and answered HTTP 200 on 2026-11-23.
 
+The sample data's daily answers (the daily status form entries for every demo person and working day) are written in the style of the owner's real 30-day training sheet: the wording patterns only, such as "Day 2 completed - prompt engineering...", project hours, leave days and "in progress" days. No real people or client project names are copied.
+
 The older features (assistants, practice lab, study notes, old reports) are still in the API code but are not part of the V3 web app. They are not part of this submission.
 
 The product was built by the owner working with AI agents (Claude Code); see [AI-DEVELOPMENT.md](AI-DEVELOPMENT.md).
