@@ -1,3 +1,4 @@
+import { parse, addDays, mondayOf, weekend, fmt } from "../lib/dates";
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { errText, useProgram } from "../lib/useProgram";
@@ -17,11 +18,7 @@ import { useToast } from "./Toast";
 
 // ---- dates (local time, yyyy-mm-dd)
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
-const parse = (iso: string) => new Date(iso + "T00:00:00");
-const addDays = (iso: string, n: number) => { const d = parse(iso); d.setDate(d.getDate() + n); return isoDay(d); };
-const mondayOf = (iso: string) => addDays(iso, -((parse(iso).getDay() + 6) % 7));
-const weekend = (iso: string) => { const g = parse(iso).getDay(); return g === 0 || g === 6; };
-const fmt = (iso: string, o: Intl.DateTimeFormatOptions) => parse(iso).toLocaleDateString(undefined, o);
+const MIN_DAY = "2020-01-06";
 
 type Mode = "fill" | "responses" | "edit";
 
@@ -29,12 +26,12 @@ type Mode = "fill" | "responses" | "edit";
 function DayNav({ date, today, maxDay, onPick }: { date: string; today: string; maxDay: string; onPick: (d: string) => void }) {
   return (
     <div className="ts-nav df-nav">
-      <button type="button" className="iconbtn bordered" aria-label="Previous day" onClick={() => onPick(addDays(date, -1))}><Icon name="left" size={16} /></button>
+      <button type="button" className="iconbtn bordered" aria-label="Previous day" disabled={addDays(date, -1) < MIN_DAY} onClick={() => onPick(addDays(date, -1))}><Icon name="left" size={16} /></button>
       <span className="ts-range">{fmt(date, { weekday: "long", day: "numeric", month: "short", year: "numeric" })}</span>
       <button type="button" className="iconbtn bordered" aria-label="Next day" disabled={addDays(date, 1) > maxDay} onClick={() => onPick(addDays(date, 1))}><Icon name="right" size={16} /></button>
       <label className="ts-pick" title="Pick a date">
         <span className="sr">Pick a date</span><Icon name="calendar" size={18} />
-        <input type="date" min="2020-01-06" max={maxDay} value={date} onChange={(e) => e.target.value && e.target.value <= maxDay && onPick(e.target.value)} />
+        <input type="date" min={MIN_DAY} max={maxDay} value={date} onChange={(e) => e.target.value && e.target.value <= maxDay && onPick(e.target.value)} />
       </label>
       {date !== today && <button type="button" className="btn ghost sm" onClick={() => onPick(today)}>Today</button>}
     </div>
@@ -42,8 +39,8 @@ function DayNav({ date, today, maxDay, onPick }: { date: string; today: string; 
 }
 
 /** Your own answers for one day: the form the coordinator built, a week strip that shows which days are filled in. */
-function FillIn({ program, date, today, maxDay, onDate, dirtyRef, meId }: {
-  program: Program; date: string; today: string; maxDay: string; onDate: (d: string) => void; dirtyRef: MutableRefObject<boolean>; meId?: string;
+function FillIn({ program, date, today, maxDay, onDate, dirtyRef, meId, meReady }: {
+  program: Program; date: string; today: string; maxDay: string; onDate: (d: string) => void; dirtyRef: MutableRefObject<boolean>; meId?: string; meReady: boolean;
 }) {
   const fields = program.forms.daily;
   const confirm = useConfirm();
@@ -95,7 +92,7 @@ function FillIn({ program, date, today, maxDay, onDate, dirtyRef, meId }: {
   const startsOn = program.starts_on ?? "2020-01-01";
   const missing = (d: string) => !!entries && !weekend(d) && d < today && d >= startsOn && !entries.has(d);
 
-  if (fields.length === 0) return <EmptyState icon="list" title="No daily form yet">Your coordinator has not set up what to fill in each day.</EmptyState>;
+  if (fields.length === 0) return <EmptyState icon="list" title="No daily form yet">{canManage(program.my_role) ? "You have not built the daily form yet. Open Edit form to add the questions." : "Your coordinator has not set up what to fill in each day."}</EmptyState>;
   return (
     <section className="card df-card" aria-label="Daily status form">
       <div className="df-top">
@@ -110,7 +107,8 @@ function FillIn({ program, date, today, maxDay, onDate, dirtyRef, meId }: {
           </button>
         ))}
       </div>
-      {loadErr ? <ErrorState title="Could not load your daily status" message={loadErr} onRetry={() => void load()} />
+      {!meId && meReady ? <ErrorState title="Could not load your account" message="Reload the page and try again." onRetry={() => window.location.reload()} />
+        : loadErr ? <ErrorState title="Could not load your daily status" message={loadErr} onRetry={() => void load()} />
         : !entries ? <div className="ts-loading" role="status">Loading your daily status</div>
         : (
           <div className="df-form">
@@ -163,7 +161,7 @@ function Responses({ program, date, today, maxDay, onDate }: { program: Program;
                     <tr key={p.user_id}>
                       <th scope="row" className="df-person"><Avatar name={p.name} size="sm" /><span>{p.name}</span></th>
                       {e ? fields.map((f) => <td key={f.key}><Linkified text={String(e.values[f.key] ?? "")} /></td>)
-                        : <td colSpan={Math.max(fields.length, 1)}><Chip tone="warn">Not filled in</Chip></td>}
+                        : <td colSpan={Math.max(fields.length, 1)}>{weekend(date) ? <Chip tone="none">Weekend, nothing expected</Chip> : <Chip tone="warn">Not filled in</Chip>}</td>}
                     </tr>
                   );
                 })}
@@ -181,13 +179,13 @@ export function DailyFormPage({ tabs }: { tabs: ReactNode }) {
   const { pid = "" } = useParams();
   const [sp, setSp] = useSearchParams();
   const { program, error, reload } = useProgram(pid);
-  const { me } = useMe();
+  const { me, ready } = useMe();
   const confirm = useConfirm();
   const dirtyRef = useRef(false);
   const today = isoDay(new Date());
   const maxDay = addDays(today, 1);
   const asked = sp.get("date");
-  const date = asked && ISO.test(asked) && isoDay(parse(asked)) === asked && asked <= maxDay ? asked : today; // round trip rejects 2025-02-31
+  const date = asked && ISO.test(asked) && isoDay(parse(asked)) === asked && asked <= maxDay && asked >= MIN_DAY ? asked : today; // round trip rejects 2025-02-31
 
   if (error) return <div className="content"><ErrorState title="Could not open this program" message={error} onRetry={reload} /></div>;
   if (!program) return <div className="content"><PageSkeleton /></div>;
@@ -220,7 +218,7 @@ export function DailyFormPage({ tabs }: { tabs: ReactNode }) {
           <button type="button" aria-pressed={mode === "edit"} onClick={() => void setMode("edit")}><Icon name="manage" size={16} />Edit form</button>
         </div>
       )}
-      {mode === "fill" && <FillIn program={program} date={date} today={today} maxDay={maxDay} onDate={setDate} dirtyRef={dirtyRef} meId={me?.id} />}
+      {mode === "fill" && <FillIn program={program} date={date} today={today} maxDay={maxDay} onDate={setDate} dirtyRef={dirtyRef} meId={me?.id} meReady={ready} />}
       {mode === "responses" && <Responses program={program} date={date} today={today} maxDay={maxDay} onDate={setDate} />}
       {mode === "edit" && (
         <div className="stack-lg">

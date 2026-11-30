@@ -97,3 +97,7 @@ The DevOps notes were written by four sub-agents, one per week, in parallel. Eac
 
 The week 2 study notes were written by a sub-agent. The owner's side checked them again: topic lines match the training sheet word for word, every link answers 200, and the build passes.
 
+
+## Two agents side by side (daily form work)
+
+Claude was the lead (code, review agents, commit). OpenCode ran as a worker next to it, with its own rules in `AGENTS.md` and permissions in `opencode.json` (no commit, push, branch switch or secret reads). Honest record: OpenCode's first review failed because its sub-agent model was not configured, its second review found five points (two fixed), and its test task added Vitest and 38 passing tests, which the lead re-ran before committing. Claude's code-reviewer, security and QA reviews found the loading-order, stale-response and unsaved-change bugs that were then fixed.

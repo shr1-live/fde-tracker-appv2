@@ -1,0 +1,23 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "instructions": ["AGENTS.md", "DESIGN.md"],
+  "permission": {
+    "bash": {
+      "git push*": "deny",
+      "git commit*": "deny",
+      "git checkout*": "deny",
+      "git switch*": "deny",
+      "git reset*": "deny",
+      "git stash*": "deny",
+      "git config*": "deny",
+      "rm -rf*": "deny",
+      "npm run build": "allow",
+      "npm test*": "allow",
+      "npx tsc*": "allow",
+      "npm i*": "allow",
+      "*": "ask"
+    },
+    "read": { "*.env*": "deny", "*credentials*": "deny" },
+    "edit": "allow"
+  }
+}

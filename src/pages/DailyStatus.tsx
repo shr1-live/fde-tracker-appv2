@@ -1,3 +1,4 @@
+import { parse, addDays, mondayOf, weekend, fmt } from "../lib/dates";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { errText, useProgram } from "../lib/useProgram";
@@ -14,11 +15,6 @@ import { DailyFormPage } from "../components/DailyForm";
 
 // ---- dates (local time, yyyy-mm-dd)
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
-const parse = (iso: string) => new Date(iso + "T00:00:00");
-const addDays = (iso: string, n: number) => { const d = parse(iso); d.setDate(d.getDate() + n); return isoDay(d); };
-const mondayOf = (iso: string) => addDays(iso, -((parse(iso).getDay() + 6) % 7));
-const weekend = (iso: string) => { const g = parse(iso).getDay(); return g === 0 || g === 6; };
-const fmt = (iso: string, o: Intl.DateTimeFormatOptions) => parse(iso).toLocaleDateString(undefined, o);
 const range = (mon: string) => `${fmt(mon, { day: "numeric", month: "short" })} - ${fmt(addDays(mon, 6), { day: "numeric", month: "short", year: "numeric" })}`;
 
 // ---- hours: typed as 2, 2.5, 2:30 or 230; shown as h:mm

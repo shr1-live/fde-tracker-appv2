@@ -20,7 +20,8 @@ export function FormEditor({ program, form, onSaved, title: titleOverride, intro
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const toast = useToast();
-  useEffect(() => setFields(program.forms[form]), [program, form]);
+  const saved = JSON.stringify(program.forms[form]);
+  useEffect(() => setFields(program.forms[form]), [saved, form]); // reset only when the saved form really changed, so a background reload keeps your edits
   const dirty = JSON.stringify(fields) !== JSON.stringify(program.forms[form]);
   useUnsaved(`form-${form}`, dirty);
   const set = (i: number, patch: Partial<Field>) => setFields((f) => f.map((x, j) => (j === i ? { ...x, ...patch } : x)));
